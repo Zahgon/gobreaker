@@ -2,9 +2,7 @@ package main
 
 import (
 	"fmt"
-	"io/ioutil"
 	"log"
-	"net/http"
 
 	"github.com/sony/gobreaker"
 )
@@ -23,22 +21,7 @@ func init() {
 }
 
 // Get wraps http.Get in CircuitBreaker.
-func Get(url string) ([]byte, error) {
-	body, err := cb.Execute(func() (interface{}, error) {
-		resp, err := http.Get(url)
-		if err != nil {
-			return nil, err
-		}
-
-		defer resp.Body.Close()
-		return ioutil.ReadAll(resp.Body)
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return body.([]byte), nil
-}
+func Get(url string) ([]byte, error) { _ = "STUB: not implemented"; return nil, nil }
 
 func main() {
 	body, err := Get("http://www.google.com/robots.txt")

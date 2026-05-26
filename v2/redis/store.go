@@ -2,11 +2,8 @@ package redis
 
 import (
 	"context"
-	"errors"
-	"time"
 
 	"github.com/go-redsync/redsync/v4"
-	"github.com/go-redsync/redsync/v4/redis/goredis/v9"
 	"github.com/redis/go-redis/v9"
 	"github.com/sony/gobreaker/v2"
 )
@@ -19,58 +16,21 @@ type Store struct {
 }
 
 func NewStore(addr string) gobreaker.SharedDataStore {
-	client := redis.NewClient(&redis.Options{
-		Addr: addr,
-	})
-	return &Store{
-		ctx:    context.Background(),
-		client: client,
-		rs:     redsync.New(goredis.NewPool(client)),
-		mutex:  map[string]*redsync.Mutex{},
-	}
+	_ = "STUB: not implemented"
+	return *new(gobreaker.SharedDataStore)
 }
 
 func NewStoreFromClient(client redis.UniversalClient) gobreaker.SharedDataStore {
-	return &Store{
-		ctx:    context.Background(),
-		client: client,
-		rs:     redsync.New(goredis.NewPool(client)),
-		mutex:  map[string]*redsync.Mutex{},
-	}
+	_ = "STUB: not implemented"
+	return *new(gobreaker.SharedDataStore)
 }
 
-func (rs *Store) Lock(name string) error {
-	mutex, ok := rs.mutex[name]
-	if ok {
-		return mutex.Lock()
-	}
+func (rs *Store) Lock(name string) error { _ = "STUB: not implemented"; return nil }
 
-	mutex = rs.rs.NewMutex(name, redsync.WithExpiry(5*time.Second))
-	rs.mutex[name] = mutex
-	return mutex.Lock()
-}
+func (rs *Store) Unlock(name string) error { _ = "STUB: not implemented"; return nil }
 
-func (rs *Store) Unlock(name string) error {
-	mutex, ok := rs.mutex[name]
-	if ok {
-		var err error
-		ok, err = mutex.Unlock()
-		if ok && err == nil {
-			delete(rs.mutex, name)
-			return nil
-		}
-	}
-	return errors.New("unlock failed")
-}
+func (rs *Store) GetData(name string) ([]byte, error) { _ = "STUB: not implemented"; return nil, nil }
 
-func (rs *Store) GetData(name string) ([]byte, error) {
-	return rs.client.Get(rs.ctx, name).Bytes()
-}
+func (rs *Store) SetData(name string, data []byte) error { _ = "STUB: not implemented"; return nil }
 
-func (rs *Store) SetData(name string, data []byte) error {
-	return rs.client.Set(rs.ctx, name, data, 0).Err()
-}
-
-func (rs *Store) Close() {
-	rs.client.Close()
-}
+func (rs *Store) Close() { _ = "STUB: not implemented"; return }

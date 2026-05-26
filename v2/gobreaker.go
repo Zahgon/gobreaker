@@ -4,7 +4,6 @@ package gobreaker
 
 import (
 	"errors"
-	"fmt"
 	"sync"
 	"time"
 )
@@ -27,18 +26,7 @@ var (
 )
 
 // String implements stringer interface.
-func (s State) String() string {
-	switch s {
-	case StateClosed:
-		return "closed"
-	case StateHalfOpen:
-		return "half-open"
-	case StateOpen:
-		return "open"
-	default:
-		return fmt.Sprintf("unknown state: %d", s)
-	}
-}
+func (s State) String() string { _ = "STUB: not implemented"; return "" }
 
 // Settings configures CircuitBreaker:
 //
@@ -114,100 +102,35 @@ type CircuitBreaker[T any] struct {
 
 // NewCircuitBreaker returns a new CircuitBreaker configured with the given Settings.
 func NewCircuitBreaker[T any](st Settings) *CircuitBreaker[T] {
-	cb := new(CircuitBreaker[T])
-
-	cb.name = st.Name
-	cb.onStateChange = st.OnStateChange
-
-	if st.MaxRequests == 0 {
-		cb.maxRequests = 1
-	} else {
-		cb.maxRequests = st.MaxRequests
-	}
-
-	var numBuckets int64
-	if st.Interval <= 0 {
-		cb.interval = defaultInterval
-		cb.bucketPeriod = cb.interval
-		numBuckets = 1
-	} else if st.BucketPeriod <= 0 {
-		cb.interval = st.Interval
-		cb.bucketPeriod = cb.interval
-		numBuckets = 1
-	} else {
-		cb.interval = (st.Interval + st.BucketPeriod - 1) / st.BucketPeriod * st.BucketPeriod
-		cb.bucketPeriod = st.BucketPeriod
-		numBuckets = int64(cb.interval / cb.bucketPeriod)
-	}
-
-	cb.counts = newRollingCounts(numBuckets)
-
-	if st.Timeout <= 0 {
-		cb.timeout = defaultTimeout
-	} else {
-		cb.timeout = st.Timeout
-	}
-
-	if st.ReadyToTrip == nil {
-		cb.readyToTrip = defaultReadyToTrip
-	} else {
-		cb.readyToTrip = st.ReadyToTrip
-	}
-
-	if st.IsSuccessful == nil {
-		cb.isSuccessful = defaultIsSuccessful
-	} else {
-		cb.isSuccessful = st.IsSuccessful
-	}
-
-	if st.IsExcluded == nil {
-		cb.isExcluded = defaultIsExcluded
-	} else {
-		cb.isExcluded = st.IsExcluded
-	}
-
-	cb.toNewGeneration(time.Now())
-
-	return cb
+	_ = "STUB: not implemented"
+	return nil
 }
 
 const defaultInterval = time.Duration(0) * time.Second
 const defaultTimeout = time.Duration(60) * time.Second
 
-func defaultReadyToTrip(counts Counts) bool {
-	return counts.ConsecutiveFailures > 5
-}
+func defaultReadyToTrip(counts Counts) bool { _ = "STUB: not implemented"; return false }
 
-func defaultIsSuccessful(err error) bool {
-	return err == nil
-}
+func defaultIsSuccessful(err error) bool { _ = "STUB: not implemented"; return false }
 
 func defaultIsExcluded(_ error) bool {
+	_ = "STUB: not implemented"
+
+	// Name returns the name of the CircuitBreaker.
 	return false
 }
 
-// Name returns the name of the CircuitBreaker.
 func (cb *CircuitBreaker[T]) Name() string {
-	return cb.name
+	_ = "STUB: not implemented"
+
+	// State returns the current state of the CircuitBreaker.
+	return ""
 }
 
-// State returns the current state of the CircuitBreaker.
-func (cb *CircuitBreaker[T]) State() State {
-	cb.mutex.Lock()
-	defer cb.mutex.Unlock()
-
-	now := time.Now()
-	state, _, _ := cb.currentState(now)
-	return state
-}
+func (cb *CircuitBreaker[T]) State() State { _ = "STUB: not implemented"; return *new(State) }
 
 // Counts returns internal counters
-func (cb *CircuitBreaker[T]) Counts() Counts {
-	cb.mutex.Lock()
-	defer cb.mutex.Unlock()
-
-	return cb.counts.Counts
-}
+func (cb *CircuitBreaker[T]) Counts() Counts { _ = "STUB: not implemented"; return *new(Counts) }
 
 // Execute runs the given request if the CircuitBreaker accepts it.
 // Execute returns an error instantly if the CircuitBreaker rejects the request.
@@ -215,152 +138,44 @@ func (cb *CircuitBreaker[T]) Counts() Counts {
 // If a panic occurs in the request, the CircuitBreaker handles it as an error
 // and causes the same panic again.
 func (cb *CircuitBreaker[T]) Execute(req func() (T, error)) (T, error) {
-	generation, age, err := cb.beforeRequest()
-	if err != nil {
-		var defaultValue T
-		return defaultValue, err
-	}
-
-	defer func() {
-		e := recover()
-		if e != nil {
-			cb.afterRequest(generation, age, fmt.Errorf("%v", e))
-			panic(e)
-		}
-	}()
-
-	result, err := req()
-	cb.afterRequest(generation, age, err)
-	return result, err
+	_ = "STUB: not implemented"
+	return *new(T), nil
 }
 
 func (cb *CircuitBreaker[T]) beforeRequest() (uint64, uint64, error) {
-	cb.mutex.Lock()
-	defer cb.mutex.Unlock()
-
-	now := time.Now()
-	state, generation, age := cb.currentState(now)
-
-	if state == StateOpen {
-		return generation, age, ErrOpenState
-	} else if state == StateHalfOpen && cb.counts.validRequests() >= cb.maxRequests {
-		return generation, age, ErrTooManyRequests
-	}
-
-	cb.counts.onRequest()
-	return generation, age, nil
+	_ = "STUB: not implemented"
+	return 0, 0, nil
 }
 
 func (cb *CircuitBreaker[T]) afterRequest(previous uint64, age uint64, err error) {
-	cb.mutex.Lock()
-	defer cb.mutex.Unlock()
-
-	now := time.Now()
-	state, generation, _ := cb.currentState(now)
-	if generation != previous {
-		return
-	}
-
-	if cb.isExcluded(err) {
-		cb.onExclusion(age)
-		return
-	}
-
-	if cb.isSuccessful(err) {
-		cb.onSuccess(state, age, now)
-	} else {
-		cb.onFailure(state, age, now)
-	}
+	_ = "STUB: not implemented"
+	return
 }
 
 func (cb *CircuitBreaker[T]) onSuccess(state State, age uint64, now time.Time) {
-	switch state {
-	case StateClosed:
-		cb.counts.onSuccess(age)
-	case StateHalfOpen:
-		cb.counts.onSuccess(age)
-		if cb.counts.ConsecutiveSuccesses >= cb.maxRequests {
-			cb.setState(StateClosed, now)
-		}
-	}
+	_ = "STUB: not implemented"
+	return
 }
 
 func (cb *CircuitBreaker[T]) onFailure(state State, age uint64, now time.Time) {
-	switch state {
-	case StateClosed:
-		cb.counts.onFailure(age)
-		if cb.readyToTrip(cb.counts.Counts) {
-			cb.setState(StateOpen, now)
-		}
-	case StateHalfOpen:
-		cb.setState(StateOpen, now)
-	}
+	_ = "STUB: not implemented"
+	return
 }
 
-func (cb *CircuitBreaker[T]) onExclusion(age uint64) {
-	cb.counts.onExclusion(age)
-}
+func (cb *CircuitBreaker[T]) onExclusion(age uint64) { _ = "STUB: not implemented"; return }
 
 func (cb *CircuitBreaker[T]) currentState(now time.Time) (State, uint64, uint64) {
-	switch cb.state {
-	case StateClosed:
-		if !cb.expiry.IsZero() && cb.expiry.Before(now) {
-			cb.toNewGeneration(now)
-		} else if len(cb.counts.buckets) >= 2 {
-			cb.counts.grow(cb.age(now))
-		}
-	case StateOpen:
-		if cb.expiry.Before(now) {
-			cb.setState(StateHalfOpen, now)
-		}
-	}
-	return cb.state, cb.generation, cb.counts.age
+	_ = "STUB: not implemented"
+	return *new(State), 0, 0
 }
 
-func (cb *CircuitBreaker[T]) age(now time.Time) uint64 {
-	if cb.bucketPeriod == 0 {
-		return 0
-	}
-
-	elapsed := now.Sub(cb.start)
-	age := int64(elapsed / cb.bucketPeriod)
-	if age < 0 {
-		return 0
-	}
-	return uint64(age)
-}
+func (cb *CircuitBreaker[T]) age(now time.Time) uint64 { _ = "STUB: not implemented"; return 0 }
 
 func (cb *CircuitBreaker[T]) setState(state State, now time.Time) {
-	if cb.state == state {
-		return
-	}
-
-	prev := cb.state
-	cb.state = state
-
-	cb.toNewGeneration(now)
-
-	if cb.onStateChange != nil {
-		cb.onStateChange(cb.name, prev, state)
-	}
+	_ = "STUB: not implemented"
+	return
 }
 
-func (cb *CircuitBreaker[T]) toNewGeneration(now time.Time) {
-	cb.generation++
-	cb.start = now
-	cb.counts.clear()
+func (cb *CircuitBreaker[T]) toNewGeneration(now time.Time) { _ = "STUB: not implemented"; return }
 
-	var zero time.Time
-	switch cb.state {
-	case StateClosed:
-		if cb.interval == 0 || len(cb.counts.buckets) >= 2 {
-			cb.expiry = zero
-		} else {
-			cb.expiry = now.Add(cb.interval)
-		}
-	case StateOpen:
-		cb.expiry = now.Add(cb.timeout)
-	default: // StateHalfOpen
-		cb.expiry = zero
-	}
-}
+// StateHalfOpen
